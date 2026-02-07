@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <style>
+        body {
+            background: linear-gradient(to top right, #3b82f6 0%, #e0f2fe 100%);
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            transition: background 1s cubic-bezier(.4,0,.2,1);
+            -webkit-transition: background 1s cubic-bezier(.4,0,.2,1);
+        }
+        .card {
+            background: #fff;
+            padding: 2rem 2.5rem 1.2rem 2.5rem; /* More space at bottom for forecast */
+            border-radius: 20px;
+            box-shadow: 0 6px 24px #0001;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 260px;
+            position: relative;
+        }
+        .search-row {
+            width: 100%;
+            margin-bottom: 1.2rem;
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .search-input {
+            padding: 0.5rem 0.8rem;
+            font-size: 1rem;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            outline: none;
+            min-width: 7em;
+        }
+        .search-btn {
+            background: #3b82f6;
+            border: none;
+            color: #fff;
+            border-radius: 8px;
+            padding: 0.5rem 1.2rem;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 2px 8px #0001;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .search-btn:active {
+            background: #2563eb;
+        }
+        .city {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 0.6rem;
+        }
+        .icon {
+            font-size: 3rem;
+            margin: 0.8rem 0;
+        }
+        .temp {
+            font-size: 2.2rem;
+            font-weight: 500;
+            margin-bottom: 0.15rem;
+        }
+        .desc {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+            text-transform: capitalize;
+        }
+        .weather-details {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1.1em 0.9em;
+            margin-bottom: 0.3rem;
+        }
+        .weather-detail-item {
+            font-size: 0.95rem;
+            color: #485167;
+            display: flex;
+            align-items: center;
+            gap: 0.3em;
+            opacity: 0.85;
+        }
+        .weather-detail-icon {
+            font-size: 1.19em;
+        }
+        .error {
+            color: #e11d48;
+            font-size: 1rem;
+        }
+        .unknown-city {
+            color: #ca8a04;
+            font-size: 0.97rem;
+            margin-bottom: 0.5em;
+            text-align: center;
+        }
+        .updated {
+            font-size: 0.95rem;
+            color: #71717a;
+            margin-bottom: 0.7rem;
+            margin-top: 0.1rem;
+        }
+        .refresh-btn {
+            background: #bae6fd;
+            border: none;
+            border-radius: 8px;
+            padding: 0.5rem 1.3rem;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 1.2rem;
+            transition: background 0.2s;
+            box-shadow: 0 2px 8px #0001;
+            outline: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .refresh-btn:active {
+            background: #38bdf8;
+            color: #fff;
+        }
+        .spinner {
+            display: inline-block;
+            width: 1.1em;
+            height: 1.1em;
+            border: 2px solid #38bdf8;
+            border-radius: 50%;
+            border-top: 2px solid transparent;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg);}
+        }
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 20px;
+            z-index: 5;
+        }
+        .loading-overlay .spinner {
+            width: 2.2em;
+            height: 2.2em;
+            border-width: 3px;
+        }
+        /* Forecast 5-day row styles */
+        .forecast-row {
+            display: flex;
+            flex-direction: row;
+            gap: 1.1em;
+            margin-top: 1.1em;
+            margin-bottom: 0.3em;
+            width: 100%;
+            min-width: 0;
+            overflow-x: auto;
+            padding-bottom: 0.2em;
+            padding-top: 0.15em;
+            scrollbar-width: thin;
+        }
+        .forecast-row::-webkit-scrollbar {
+            height: 4px;
+            background: #e0e7ef;
+        }
+        .forecast-row::-webkit-scrollbar-thumb {
+            background: #bae6fd;
+            border-radius: 8px;
+        }
+        .forecast-day {
+            flex: 0 0 86px;
+            background: #f1fafc;
+            border-radius: 13px;
+            box-shadow: 0 2px 6px #0001;
+            text-align: center;
+            padding: 0.55em 0.5em 0.55em 0.5em;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.99rem;
+            min-width: 70px;
+        }
+        .forecast-day strong {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.15em;
+        }
+        .forecast-emoji {
+            font-size: 1.5em;
+            margin-bottom: 0.04em;
+        }
+        .forecast-temps {
+            font-size: 1.05em;
+            margin-top: 0.04em;
+        }
+        .forecast-hi {
+            color: #f97316;
+            font-weight: 500;
+        }
+        .forecast-lo {
+            color: #38bdf8;
+            font-weight: 500;
+        }
+        .forecast-label {
+            text-align: left;
+            color: #64748b;
+            font-size: 0.96em;
+            padding-bottom: 0.25em;
+            padding-left: 0.15em;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+        }
+        @media (max-width: 430px) {
+            .card {padding: 1em 0.6em;}
+            .forecast-day { font-size: 0.88rem; min-width:56px;}
+        }
+    </style>
+</head>
+<body>
+    <div class="card" id="weatherCard">
+        <div class="search-row">
+            <input class="search-input" id="cityInput" type="text" placeholder="Enter city..." list="city-list"/>
+            <button class="search-btn" id="searchBtn" title="Search for city weather">Search</button>
+            <datalist id="city-list">
+                <option value="Bengaluru"></option>
+                <option value="Delhi"></option>
+                <option value="Mumbai"></option>
+                <option value="Chennai"></option>
+            </datalist>
+        </div>
+        <div id="weather"></div>
+        <div id="forecast-container">
+            <!-- 5-day forecast inserts here -->
+        </div>
+    </div>
+    <script>
+    // --- City to Latitude/Longitude Mapping ---
+    const cityCoords = {
+        "bengaluru": { name: 'Bengaluru', display: "Bengaluru, India", lat: 12.97, lon: 77.59 },
+        "delhi":     { name: 'Delhi', display: "Delhi, India", lat: 28.61, lon: 77.21 },
+        "mumbai":    { name: 'Mumbai', display: "Mumbai, India", lat: 19.08, lon: 72.88 },
+        "chennai":   { name: 'Chennai', display: "Chennai, India", lat: 13.08, lon: 80.27 }
+    };
+
+    let selectedCityKey = "bengaluru";
+    let lastUpdateTime = null;
+    let isLoading = false;
+
+    // Mapping of Open-Meteo weather codes to icons and descriptions
+    const weatherMap = {
+        0:  { icon: '☀️', desc: 'Clear sky' },
+        1:  { icon: '🌤️', desc: 'Mainly clear' },
+        2:  { icon: '⛅', desc: 'Partly cloudy' },
+        3:  { icon: '☁️', desc: 'Overcast' },
+        45: { icon: '🌫️', desc: 'Fog' },
+        48: { icon: '🌫️', desc: 'Depositing rime fog' },
+        51: { icon: '🌦️', desc: 'Drizzle: light' },
+        53: { icon: '🌦️', desc: 'Drizzle: moderate' },
+        55: { icon: '🌦️', desc: 'Drizzle: dense' },
+        61: { icon: '🌧️', desc: 'Rain: light' },
+        63: { icon: '🌧️', desc: 'Rain: moderate' },
+        65: { icon: '🌧️', desc: 'Rain: heavy' },
+        80: { icon: '🌦️', desc: 'Rain showers: slight' },
+        81: { icon: '🌧️', desc: 'Rain showers: moderate' },
+        82: { icon: '🌧️', desc: 'Rain showers: violent' }
+        // ... extend as needed
+    };
+
+    // --- Responsive background gradient logic ---
+    const BG_GRADIENTS = {
+        blue:   "linear-gradient(to top right,#3b82f6 0%,#e0f2fe 100%)",
+        green:  "linear-gradient(to top right,#4ade80 0%,#d1fae5 100%)",
+        orange: "linear-gradient(to top right,#f59e42 0%,#fef3c7 100%)",
+        red:    "linear-gradient(to top right,#ef4444 0%,#fbbf24 100%)"
+    };
+
+    function setBodyBgForTemp(tempC) {
+        let gradient;
+        if (isNaN(tempC)) {
+            gradient = BG_GRADIENTS.blue;
+        } else if (tempC < 20) {
+            gradient = BG_GRADIENTS.blue;
+        } else if (tempC < 28) {
+            gradient = BG_GRADIENTS.green;
+        } else if (tempC < 35) {
+            gradient = BG_GRADIENTS.orange;
+        } else {
+            gradient = BG_GRADIENTS.red;
+        }
+        document.body.style.background = gradient;
+    }
+
+    function formatHHMM(date) {
+        let h = date.getHours();
+        let m = date.getMinutes();
+        return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
+    }
+
+    function setLoading(loading) {
+        const card = document.getElementById('weatherCard');
+        isLoading = loading;
+        let overlay = card.querySelector('.loading-overlay');
+        if(loading) {
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.className = 'loading-overlay';
+                overlay.innerHTML = `<div class="spinner"></div>`;
+                card.appendChild(overlay);
+            }
+        } else {
+            if (overlay) overlay.remove();
+        }
+    }
+
+    // Helper: round, show one decimal if needed; if undefined/null, use '--'
+    function fmtVal(val) {
+        if (val === null || val === undefined || isNaN(val)) return null;
+        return Math.round(val);
+    }
+
+    // Function to build weather HTML including humidity, feels-like, wind (with icons, below temp)
+    function buildWeatherHTML({ icon, temp, desc, updatedAt, humidity, feelsLike, windKmh, cityName }) {
+        return `
+            <div class="city">${cityName}</div>
+            <div class="icon">${icon}</div>
+            <div class="temp">${temp}°C</div>
+            <div class="weather-details">
+                <span class="weather-detail-item" title="Humidity">
+                  <span class="weather-detail-icon" aria-label="Humidity">💧</span>
+                  ${humidity !== null && humidity !== undefined ? humidity + '%' : '--'}
+                </span>
+                <span class="weather-detail-item" title="Feels like">
+                  <span class="weather-detail-icon" aria-label="Feels like">🌡️</span>
+                  ${feelsLike !== null && feelsLike !== undefined ? feelsLike + '°C' : '--'}
+                </span>
+                <span class="weather-detail-item" title="Wind speed">
+                  <span class="weather-detail-icon" aria-label="Wind speed">💨</span>
+                  ${windKmh !== null && windKmh !== undefined ? windKmh + ' km/h' : '--'}
+                </span>
+            </div>
+            <div class="updated">Updated at ${formatHHMM(updatedAt)}</div>
+            <div class="desc">${desc}</div>
+            <button class="refresh-btn" id="refreshBtn">
+                <span>Refresh</span>
+            </button>
+        `;
+    }
+
+    // Function to build error HTML
+    function buildErrorHTML(cityName) {
+        return `
+            <div class="city">${cityName}</div>
+            <div class="error">Could not fetch weather.<br>Please try again later.</div>
+            <button class="refresh-btn" id="refreshBtn">
+                <span>Refresh</span>
+            </button>
+        `;
+    }
+
+    // Function to render "unknown city" feedback
+    function buildUnknownCityHTML(inputCity) {
+        return `
+            <div class="unknown-city">
+                "${inputCity}" not recognized.<br>
+                Try: Bengaluru, Delhi, Mumbai, Chennai.
+            </div>
+        `;
+    }
+
+    // ---- 5-Day Forecast (Daily) Builder ----
+    /**
+     * @param {Object[]} dailyArray
+     * @param {string[]} dayNames
+     * @returns {string} HTML for the 5-day scrollable forecast row
+     */
+    function buildForecastHTML(forecast) {
+        if (!forecast || !Array.isArray(forecast) || !forecast.length) return '';
+        // Only next 5 days, skip today if possible
+        let html = `<div class="forecast-label">5-day Forecast</div>`;
+        html += `<div class="forecast-row">`;
+        for (const day of forecast) {
+            html += `
+            <div class="forecast-day">
+                <strong>${day.dow}</strong>
+                <span class="forecast-emoji" title="${day.desc}">${day.icon}</span>
+                <span class="forecast-temps">
+                  <span class="forecast-hi">${day.tmax}&deg;</span>/
+                  <span class="forecast-lo">${day.tmin}&deg;</span>
+                </span>
+            </div>
+            `;
+        }
+        html += `</div>`;
+        return html;
+    }
+
+    // --- Open-Meteo weather daily code to emoji and description ---
+    function mapWeatherCodeToEntry(code) {
+        return weatherMap[code] || { icon: '❓', desc: 'Unknown' };
+    }
+
+    // Helper: Get day of week name from YYYY-MM-DD
+    function getDOW(dateStr) {
+        const date = new Date(dateStr + "T00:00:00");
+        return date.toLocaleDateString('en-US', { weekday: 'short' });
+    }
+
+    // -- Main Fetch/Render Logic ---
+
+    /**
+     * Fetches weather and forecast and updates UI.
+     */
+    async function getWeather({spinOnButton = false, cityKey = null} = {}) {
+        const cityInfo = cityCoords[cityKey || selectedCityKey || "bengaluru"] || cityCoords["bengaluru"];
+        selectedCityKey = cityKey || selectedCityKey || "bengaluru";
+        const card = document.getElementById('weather');
+        const forecastElem = document.getElementById('forecast-container');
+        if (!spinOnButton) setLoading(true);
+
+        const { lat, lon, display } = cityInfo;
+        // Daily API: add forecast_days=6 to ensure we get 5 future days + today
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weathercode&forecast_days=6&timezone=auto`;
+
+        try {
+            const spinnerTimeout = setTimeout(() => setLoading(true), 100);
+
+            if (spinOnButton) {
+                const btn = document.getElementById('refreshBtn');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = `<span>Refresh</span> <span class="spinner" style="width:1em;height:1em;"></span>`;
+                }
+            }
+
+            const res = await fetch(url);
+            clearTimeout(spinnerTimeout);
+            if (!res.ok) throw new Error('Network response was not ok');
+            const data = await res.json();
+
+            if (!data.current_weather || !data.hourly) throw new Error('Weather unavailable');
+            const temp = fmtVal(data.current_weather.temperature);
+            const code = data.current_weather.weathercode;
+            const mapEntry = weatherMap[code] || { icon: '❓', desc: 'Unknown' };
+            lastUpdateTime = new Date();
+
+            let humidity = null, feelsLike = null, windKmh = null;
+            if (data.current_weather.time && Array.isArray(data.hourly.time)) {
+                const timeNow = data.current_weather.time;
+                const idx = data.hourly.time.indexOf(timeNow);
+                if (idx !== -1) {
+                    humidity = fmtVal(data.hourly.relative_humidity_2m?.[idx]);
+                    feelsLike = fmtVal(data.hourly.apparent_temperature?.[idx]);
+                    windKmh = fmtVal(data.hourly.wind_speed_10m?.[idx]);
+                }
+            }
+            // fallback: wind from current_weather (API may give m/s by default)
+            if (windKmh == null && data.current_weather.windspeed !== undefined) {
+                let v = data.current_weather.windspeed;
+                if (v < 50) v = Math.round(v * 3.6);
+                windKmh = fmtVal(v);
+            }
+
+            setBodyBgForTemp(temp);
+            card.innerHTML = buildWeatherHTML({
+                icon: mapEntry.icon,
+                temp: temp !== null ? temp : '--',
+                desc: mapEntry.desc,
+                updatedAt: lastUpdateTime,
+                humidity: humidity,
+                feelsLike: feelsLike,
+                windKmh: windKmh,
+                cityName: display
+            });
+
+            // ------------- Daily Forecast handling ---------------
+            let forecastHTML = '';
+            try {
+                if (data.daily && data.daily.time && Array.isArray(data.daily.time)) {
+                    const times = data.daily.time;
+                    const tmax = data.daily.temperature_2m_max || [];
+                    const tmin = data.daily.temperature_2m_min || [];
+                    const wcode = data.daily.weathercode || [];
+                    let days = [];
+                    // Start from tomorrow, i=1, for next 5 days ideally; fallback to show available up to 5
+                    for (let i = 1; i < Math.min(times.length, 6); ++i) {
+                        days.push({
+                            date: times[i],
+                            dow: getDOW(times[i]),
+                            tmax: tmax[i] !== undefined ? Math.round(tmax[i]) : '--',
+                            tmin: tmin[i] !== undefined ? Math.round(tmin[i]) : '--',
+                            code: wcode[i],
+                            ...mapWeatherCodeToEntry(wcode[i])
+                        });
+                        if (days.length >= 5) break;
+                    }
+                    // If not enough future days, use today for forecast as well
+                    if (days.length < 5 && times.length > 0) {
+                        days.unshift({
+                            date: times[0],
+                            dow: getDOW(times[0]),
+                            tmax: tmax[0] !== undefined ? Math.round(tmax[0]) : '--',
+                            tmin: tmin[0] !== undefined ? Math.round(tmin[0]) : '--',
+                            code: wcode[0],
+                            ...mapWeatherCodeToEntry(wcode[0])
+                        });
+                        days = days.slice(0, 5);
+                    }
+                    forecastHTML = buildForecastHTML(days);
+                }
+            } catch(e) {
+                // On failure, forecastHTML stays empty; do not show forecast if error.
+                forecastHTML = '';
+            }
+            forecastElem.innerHTML = forecastHTML;
+            // ------------- End forecast handling ---------------
+
+        } catch (e) {
+            setBodyBgForTemp(NaN);
+            card.innerHTML = buildErrorHTML(display);
+            // Remove or show empty forecast on error
+            const forecastElem = document.getElementById('forecast-container');
+            if (forecastElem) forecastElem.innerHTML = '';
+        } finally {
+            setLoading(false);
+            attachBtnHandler();
+        }
+    }
+
+    function showUnknownCityMsg(inputCity) {
+        // Just replaces weather area with a notice, disables refresh, and empty forecast
+        const card = document.getElementById('weather');
+        card.innerHTML = buildUnknownCityHTML(inputCity);
+        const forecastElem = document.getElementById('forecast-container');
+        if (forecastElem) forecastElem.innerHTML = '';
+    }
+
+    function attachBtnHandler() {
+        const btn = document.getElementById('refreshBtn');
+        if (btn) {
+            btn.onclick = () => {
+                getWeather({spinOnButton: true});
+            };
+        }
+    }
+
+    function normalizeCity(str) {
+        if (!str) return '';
+        return str.trim().toLowerCase();
+    }
+
+    // --- City Search Logic ---
+    function handleCitySearch(e) {
+        e && e.preventDefault && e.preventDefault();
+
+        const inputElem = document.getElementById('cityInput');
+        if (!inputElem) return;
+        const inputVal = inputElem.value;
+        const normKey = normalizeCity(inputVal);
+
+        if (normKey && cityCoords[normKey]) {
+            selectedCityKey = normKey;
+            getWeather({ cityKey: selectedCityKey });
+        } else {
+            showUnknownCityMsg(inputVal);
+        }
+    }
+
+    // Enter press or button click triggers search (on search/refresh row)
+    function attachSearchHandler() {
+        document.getElementById('searchBtn').onclick = handleCitySearch;
+        const inp = document.getElementById('cityInput');
+        inp.onkeypress = function(ev) {
+            if (ev.key === "Enter") {
+                handleCitySearch(ev);
+            }
+        }
+    }
+
+    (function init() {
+        setLoading(true);
+        setBodyBgForTemp(NaN);
+        document.getElementById('cityInput').value = cityCoords[selectedCityKey].name;
+        getWeather({ cityKey: selectedCityKey });
+        attachSearchHandler();
+    })();
+    </script>
+</body>
+</html>
